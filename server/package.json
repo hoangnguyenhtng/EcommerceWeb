@@ -1,0 +1,24 @@
+{
+  "name": "razvoj_veb_aplikacija",
+  "version": "2.0.0",
+  "description": "Singitronic e-commerce API server",
+  "main": "app.js",
+  "scripts": {
+    "start": "node app.js",
+    "dev": "node app.js",
+    "postinstall": "prisma generate",
+    "seed": "node utills/seedVietnameseData.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@prisma/client": "^6.9.0",
+    "bcryptjs": "^3.0.2",
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "mysql": "^2.18.1",
+    "nanoid": "^5.1.5",
+    "prisma": "^6.9.0"
+  }
+}

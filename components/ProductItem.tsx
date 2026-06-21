@@ -1,0 +1,74 @@
+"use client";
+
+import Image from "next/image";
+import { Link } from "@/i18n/routing";
+import ProductItemRating from "./ProductItemRating";
+import { FaCartShopping } from "react-icons/fa6";
+import { useTranslations } from "next-intl";
+
+const ProductItem = ({
+  product,
+  color = "dark",
+}: {
+  product: Product;
+  color?: "dark" | "light";
+}) => {
+  const t = useTranslations("products");
+  const isLight = color === "light";
+  const isNew = product.rating >= 4;
+  const isLowStock = product.inStock > 0 && product.inStock <= 5;
+
+  return (
+    <div className="card-product group">
+      <div className="relative overflow-hidden bg-gray-50 dark:bg-gray-800 aspect-square">
+        {isNew && (
+          <span className="absolute top-3 left-3 z-10 px-2.5 py-1 text-xs font-bold bg-blue-600 text-white rounded-full">
+            {t("topRated")}
+          </span>
+        )}
+        {isLowStock && (
+          <span className="absolute top-3 right-3 z-10 px-2.5 py-1 text-xs font-bold bg-orange-500 text-white rounded-full">
+            {t("lowStock")}
+          </span>
+        )}
+        <Link href={`/product/${product.slug}`}>
+          <Image
+            src={product.mainImage ? `/${product.mainImage}` : "/product_placeholder.jpg"}
+            width={400}
+            height={400}
+            alt={product.title}
+            className="w-full h-full object-contain p-6 group-hover:scale-105 transition-transform duration-500"
+          />
+        </Link>
+      </div>
+      <div className="p-5">
+        <ProductItemRating productRating={product.rating} />
+        <Link href={`/product/${product.slug}`}>
+          <h3
+            className={`mt-2 font-semibold text-base line-clamp-2 group-hover:text-blue-600 transition-colors ${
+              isLight ? "text-white" : "text-gray-900 dark:text-white"
+            }`}
+          >
+            {product.title}
+          </h3>
+        </Link>
+        <p
+          className={`mt-1 text-xl font-bold ${
+            isLight ? "text-custom-yellow" : "text-blue-600 dark:text-blue-400"
+          }`}
+        >
+          ${product.price}
+        </p>
+        <Link
+          href={`/product/${product.slug}`}
+          className="mt-4 flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 transition-colors"
+        >
+          <FaCartShopping className="text-sm" />
+          {t("viewProduct")}
+        </Link>
+      </div>
+    </div>
+  );
+};
+
+export default ProductItem;
