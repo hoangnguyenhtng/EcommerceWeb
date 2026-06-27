@@ -1,9 +1,10 @@
 'use server'
 
 import { revalidateTag } from "next/cache";
+import { apiUrl } from "@/lib/api";
 
 export async function deleteWishItem(id: string){
-  await fetch(`http://localhost:3001/api/wishlist/${id}`, {
+  await fetch(apiUrl(`/api/wishlist/${id}`), {
     method: "DELETE",
   });
 }

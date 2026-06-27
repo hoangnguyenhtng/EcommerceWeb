@@ -106,7 +106,7 @@ export async function getProductsFromDb(query = ""): Promise<Product[]> {
 
   return prisma.product.findMany({
     where,
-    skip: (page - 1) * 10,
+    skip: (page - 1) * 12,
     take: 12,
     orderBy: buildSort(q.sort || "defaultSort"),
     include,

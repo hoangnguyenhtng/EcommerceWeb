@@ -7,6 +7,7 @@ export type ProductInCart = {
   price: number;
   image: string;
   amount: number;
+  inStock?: number;
 };
 
 export type State = {
@@ -31,38 +32,45 @@ export const useProductStore = create<State & Actions>()(
       total: 0,
       addToCart: (newProduct) => {
         set((state) => {
+          // Guard: don't add if out of stock
+          if (newProduct.inStock !== undefined && newProduct.inStock <= 0) {
+            return state;
+          }
           const cartItem = state.products.find(
             (item) => item.id === newProduct.id
           );
           if (!cartItem) {
             return { products: [...state.products, newProduct] };
           } else {
-            state.products.map((product) => {
+            const updated = state.products.map((product) => {
               if (product.id === cartItem.id) {
-                product.amount += newProduct.amount;
+                // Cap at inStock if known
+                const newAmount = product.amount + newProduct.amount;
+                const capped =
+                  newProduct.inStock !== undefined
+                    ? Math.min(newAmount, newProduct.inStock)
+                    : newAmount;
+                return { ...product, amount: capped };
               }
+              return product;
             });
+            return { products: updated };
           }
-          return { products: [...state.products] };
         });
       },
       clearCart: () => {
-        set((state: any) => {
-          
-          return {
-            products: [],
-            allQuantity: 0,
-            total: 0,
-          };
-        });
+        set(() => ({
+          products: [],
+          allQuantity: 0,
+          total: 0,
+        }));
       },
       removeFromCart: (id) => {
-        set((state) => {
-          state.products = state.products.filter(
+        set((state) => ({
+          products: state.products.filter(
             (product: ProductInCart) => product.id !== id
-          );
-          return { products: state.products };
-        });
+          ),
+        }));
       },
 
       calculateTotals: () => {
@@ -83,25 +91,24 @@ export const useProductStore = create<State & Actions>()(
       },
       updateCartAmount: (id, amount) => {
         set((state) => {
-          const cartItem = state.products.find((item) => item.id === id);
-
-          if (!cartItem) {
-            return { products: [...state.products] };
-          } else {
-            state.products.map((product) => {
-              if (product.id === cartItem.id) {
-                product.amount = amount;
-              }
-            });
-          }
-
-          return { products: [...state.products] };
+          const updated = state.products.map((product) => {
+            if (product.id === id) {
+              // Cap at inStock if known
+              const capped =
+                product.inStock !== undefined
+                  ? Math.min(amount, product.inStock)
+                  : amount;
+              return { ...product, amount: capped };
+            }
+            return product;
+          });
+          return { products: updated };
         });
       },
     }),
     {
-      name: "products-storage", // name of the item in the storage (must be unique)
-      storage: createJSONStorage(() => sessionStorage), // (optional) by default, 'localStorage' is used
+      name: "products-storage",
+      storage: createJSONStorage(() => localStorage), // Changed from sessionStorage to persist across tabs
     }
   )
 );

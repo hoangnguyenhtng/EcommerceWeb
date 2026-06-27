@@ -1,197 +1,159 @@
 "use client";
 
-import {
-  CustomButton,
-  QuantityInput,
-  QuantityInputCart,
-  SectionTitle,
-} from "@/components";
+import { QuantityInputCart, SectionTitle } from "@/components";
 import Image from "next/image";
 import React from "react";
-import { FaCheck, FaClock, FaCircleQuestion, FaXmark } from "react-icons/fa6";
+import { FaCheck, FaXmark, FaBagShopping } from "react-icons/fa6";
 import { useProductStore } from "@/app/_zustand/store";
 import { Link } from "@/i18n/routing";
 import toast from "react-hot-toast";
+import { useTranslations } from "next-intl";
 
 const CartPage = () => {
-  const { products, removeFromCart, calculateTotals, total } =
-    useProductStore();
+  const t = useTranslations("cart");
+  const tNav = useTranslations("nav");
+  const { products, removeFromCart, calculateTotals, total } = useProductStore();
 
   const handleRemoveItem = (id: string) => {
     removeFromCart(id);
     calculateTotals();
-    toast.success("Product removed from the cart");
+    toast.success("Đã xóa sản phẩm khỏi giỏ hàng");
   };
 
-  return (
-    <div className="bg-white">
-      <SectionTitle title="Cart Page" path="Home | Cart" />
-      <div className="bg-white">
-        <div className="mx-auto max-w-2xl px-4 pb-24 pt-16 sm:px-6 lg:max-w-7xl lg:px-8">
-          <h1 className="text-3xl font-bold tracking-tight text-gray-900 sm:text-4xl">
-            Shopping Cart
-          </h1>
-          <form className="mt-12 lg:grid lg:grid-cols-12 lg:items-start lg:gap-x-12 xl:gap-x-16">
-            <section aria-labelledby="cart-heading" className="lg:col-span-7">
-              <h2 id="cart-heading" className="sr-only">
-                Items in your shopping cart
-              </h2>
+  const shipping = total > 50 ? 0 : total === 0 ? 0 : Math.round(total * 0.05 + 5);
+  const grandTotal = total + shipping;
 
-              <ul
-                role="list"
-                className="divide-y divide-gray-200 border-b border-t border-gray-200"
-              >
+  return (
+    <div className="bg-gray-50 dark:bg-gray-950 min-h-screen">
+      <SectionTitle title={t("title")} path={`${tNav("home")} | ${t("title")}`} />
+
+      <div className="section-container pb-16">
+        {products.length === 0 ? (
+          /* Empty Cart State */
+          <div className="flex flex-col items-center justify-center py-24 gap-6">
+            <div className="w-24 h-24 bg-gray-100 dark:bg-gray-800 rounded-full flex items-center justify-center">
+              <FaBagShopping className="text-4xl text-gray-300 dark:text-gray-600" />
+            </div>
+            <div className="text-center">
+              <h2 className="text-2xl font-bold text-gray-700 dark:text-gray-300 mb-2">
+                {t("empty")}
+              </h2>
+              <p className="text-gray-400 text-sm">
+                Hãy thêm sản phẩm vào giỏ để tiếp tục mua sắm
+              </p>
+            </div>
+            <Link href="/shop" className="btn-primary">
+              {t("continueShopping")}
+            </Link>
+          </div>
+        ) : (
+          <div className="lg:grid lg:grid-cols-12 lg:items-start lg:gap-x-8 pt-8">
+            {/* Cart Items */}
+            <section className="lg:col-span-7">
+              <ul className="divide-y divide-gray-100 dark:divide-gray-800 bg-white dark:bg-gray-900 rounded-2xl shadow-sm overflow-hidden">
                 {products.map((product) => (
-                  <li key={product.id} className="flex py-6 sm:py-10">
-                    <div className="flex-shrink-0">
+                  <li key={product.id} className="flex gap-4 p-5 sm:p-6">
+                    <div className="flex-shrink-0 w-24 h-24 sm:w-32 sm:h-32 bg-gray-50 dark:bg-gray-800 rounded-xl overflow-hidden">
                       <Image
-                        width={192}
-                        height={192}
+                        width={128}
+                        height={128}
                         src={product?.image ? `/${product.image}` : "/product_placeholder.jpg"}
-                        alt="laptop image"
-                        className="h-24 w-24 rounded-md object-cover object-center sm:h-48 sm:w-48"
+                        alt={product.title}
+                        className="w-full h-full object-contain p-2"
                       />
                     </div>
 
-                    <div className="ml-4 flex flex-1 flex-col justify-between sm:ml-6">
-                      <div className="relative pr-9 sm:grid sm:grid-cols-2 sm:gap-x-6 sm:pr-0">
-                        <div>
-                          <div className="flex justify-between">
-                            <h3 className="text-sm">
-                              <Link
-                                href={`#`}
-                                className="font-medium text-gray-700 hover:text-gray-800"
-                              >
-                                {product.title}
-                              </Link>
-                            </h3>
-                          </div>
-                          {/* <div className="mt-1 flex text-sm">
-                        <p className="text-gray-500">{product.color}</p>
-                        {product.size ? (
-                          <p className="ml-4 border-l border-gray-200 pl-4 text-gray-500">{product.size}</p>
-                        ) : null}
-                      </div> */}
-                          <p className="mt-1 text-sm font-medium text-gray-900">
-                            ${product.price}
+                    <div className="flex-1 flex flex-col justify-between gap-3 min-w-0">
+                      <div className="flex justify-between gap-2">
+                        <div className="min-w-0">
+                          <h3 className="font-semibold text-gray-900 dark:text-white text-sm sm:text-base line-clamp-2">
+                            {product.title}
+                          </h3>
+                          <p className="text-blue-600 dark:text-blue-400 font-bold text-lg mt-1">
+                            ${product.price.toFixed(2)}
                           </p>
                         </div>
-
-                        <div className="mt-4 sm:mt-0 sm:pr-9">
-                          <QuantityInputCart product={product} />
-                          <div className="absolute right-0 top-0">
-                            <button
-                              onClick={() => handleRemoveItem(product.id)}
-                              type="button"
-                              className="-m-2 inline-flex p-2 text-gray-400 hover:text-gray-500"
-                            >
-                              <span className="sr-only">Remove</span>
-                              <FaXmark className="h-5 w-5" aria-hidden="true" />
-                            </button>
-                          </div>
-                        </div>
+                        <button
+                          onClick={() => handleRemoveItem(product.id)}
+                          type="button"
+                          className="text-gray-300 hover:text-red-500 transition-colors flex-shrink-0 p-1"
+                          title="Xóa"
+                        >
+                          <FaXmark className="text-lg" />
+                        </button>
                       </div>
 
-                      <p className="mt-4 flex space-x-2 text-sm text-gray-700">
-                        {1 ? (
-                          <FaCheck
-                            className="h-5 w-5 flex-shrink-0 text-green-500"
-                            aria-hidden="true"
-                          />
-                        ) : (
-                          <FaClock
-                            className="h-5 w-5 flex-shrink-0 text-gray-300"
-                            aria-hidden="true"
-                          />
-                        )}
-
-                        <span>{1 ? "In stock" : `Ships in 3 days`}</span>
-                      </p>
+                      <div className="flex items-center justify-between gap-4 flex-wrap">
+                        <QuantityInputCart product={product} />
+                        <div className="flex items-center gap-1.5 text-green-600 text-sm">
+                          <FaCheck className="text-xs" />
+                          <span className="font-medium">Còn hàng</span>
+                        </div>
+                        <span className="text-sm font-semibold text-gray-700 dark:text-gray-300">
+                          Thành tiền:{" "}
+                          <span className="text-blue-600 dark:text-blue-400">
+                            ${(product.price * product.amount).toFixed(2)}
+                          </span>
+                        </span>
+                      </div>
                     </div>
                   </li>
                 ))}
               </ul>
+
+              <div className="mt-4">
+                <Link
+                  href="/shop"
+                  className="text-sm text-blue-600 hover:text-blue-700 font-semibold flex items-center gap-1"
+                >
+                  ← {t("continueShopping")}
+                </Link>
+              </div>
             </section>
 
-            {/* Order summary */}
-            <section
-              aria-labelledby="summary-heading"
-              className="mt-16 rounded-lg bg-gray-50 px-4 py-6 sm:p-6 lg:col-span-5 lg:mt-0 lg:p-8"
-            >
-              <h2
-                id="summary-heading"
-                className="text-lg font-medium text-gray-900"
-              >
-                Order summary
-              </h2>
+            {/* Order Summary */}
+            <section className="mt-8 lg:mt-0 lg:col-span-5">
+              <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-sm p-6 sticky top-28">
+                <h2 className="text-lg font-bold text-gray-900 dark:text-white mb-6">
+                  {t("subtotal")}
+                </h2>
 
-              <dl className="mt-6 space-y-4">
-                <div className="flex items-center justify-between">
-                  <dt className="text-sm text-gray-600">Subtotal</dt>
-                  <dd className="text-sm font-medium text-gray-900">
-                    ${total}
-                  </dd>
-                </div>
-                <div className="flex items-center justify-between border-t border-gray-200 pt-4">
-                  <dt className="flex items-center text-sm text-gray-600">
-                    <span>Shipping estimate</span>
-                    <a
-                      href="#"
-                      className="ml-2 flex-shrink-0 text-gray-400 hover:text-gray-500"
-                    >
-                      <span className="sr-only">
-                        Learn more about how shipping is calculated
-                      </span>
-                      <FaCircleQuestion
-                        className="h-5 w-5"
-                        aria-hidden="true"
-                      />
-                    </a>
-                  </dt>
-                  <dd className="text-sm font-medium text-gray-900">$5.00</dd>
-                </div>
-                <div className="flex items-center justify-between border-t border-gray-200 pt-4">
-                  <dt className="flex text-sm text-gray-600">
-                    <span>Tax estimate</span>
-                    <a
-                      href="#"
-                      className="ml-2 flex-shrink-0 text-gray-400 hover:text-gray-500"
-                    >
-                      <span className="sr-only">
-                        Learn more about how tax is calculated
-                      </span>
-                      <FaCircleQuestion
-                        className="h-5 w-5"
-                        aria-hidden="true"
-                      />
-                    </a>
-                  </dt>
-                  <dd className="text-sm font-medium text-gray-900">
-                    ${total / 5}
-                  </dd>
-                </div>
-                <div className="flex items-center justify-between border-t border-gray-200 pt-4">
-                  <dt className="text-base font-medium text-gray-900">
-                    Order total
-                  </dt>
-                  <dd className="text-base font-medium text-gray-900">
-                    ${total === 0 ? 0 : Math.round(total + total / 5 + 5)}
-                  </dd>
-                </div>
-              </dl>
-              {products.length > 0 && (
-                <div className="mt-6">
-                  <Link
-                    href="/checkout"
-                    className="block flex justify-center items-center w-full uppercase bg-white px-4 py-3 text-base border border-black border-gray-300 font-bold text-blue-600 shadow-sm hover:bg-black hover:bg-gray-100 focus:outline-none focus:ring-2"
-                  >
-                    <span>Checkout</span>
-                  </Link>
-                </div>
-              )}
+                <dl className="space-y-3">
+                  <div className="flex justify-between text-sm">
+                    <dt className="text-gray-600 dark:text-gray-400">{t("subtotal")}</dt>
+                    <dd className="font-semibold text-gray-900 dark:text-white">
+                      ${total.toFixed(2)}
+                    </dd>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <dt className="text-gray-600 dark:text-gray-400">Phí vận chuyển</dt>
+                    <dd className={`font-semibold ${shipping === 0 ? "text-green-600" : "text-gray-900 dark:text-white"}`}>
+                      {shipping === 0 ? "Miễn phí" : `$${shipping.toFixed(2)}`}
+                    </dd>
+                  </div>
+                  {total > 0 && total < 50 && (
+                    <p className="text-xs text-amber-600 bg-amber-50 dark:bg-amber-950/30 px-3 py-2 rounded-lg">
+                      💡 Mua thêm ${(50 - total).toFixed(2)} để được miễn phí vận chuyển
+                    </p>
+                  )}
+                  <div className="flex justify-between text-base font-bold pt-3 border-t border-gray-200 dark:border-gray-700">
+                    <dt className="text-gray-900 dark:text-white">{t("total")}</dt>
+                    <dd className="text-blue-600 dark:text-blue-400 text-xl">
+                      ${grandTotal.toFixed(2)}
+                    </dd>
+                  </div>
+                </dl>
+
+                <Link
+                  href="/checkout"
+                  className="btn-primary w-full mt-6 flex items-center justify-center"
+                >
+                  {t("checkout")}
+                </Link>
+              </div>
             </section>
-          </form>
-        </div>
+          </div>
+        )}
       </div>
     </div>
   );

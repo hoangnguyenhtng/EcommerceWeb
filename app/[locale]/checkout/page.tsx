@@ -115,14 +115,20 @@ const CheckoutPage = () => {
         return;
       }
 
-      clearCart();
-
+      // For payment gateways (Stripe/VNPay), save pending clear flag
+      // Cart is cleared ONLY on success page to avoid losing cart if payment fails
       if (data.redirectUrl) {
+        // Save orderId so success page can clear cart
+        if (typeof window !== "undefined") {
+          localStorage.setItem("pending_order_id", data.orderId);
+        }
         toast.success(t("redirecting"));
         window.location.href = data.redirectUrl;
         return;
       }
 
+      // COD: clear cart immediately since order is confirmed
+      clearCart();
       toast.success(t("orderSuccess"));
       router.push(`/checkout/success?orderId=${data.orderId}`);
     } catch {
@@ -132,7 +138,7 @@ const CheckoutPage = () => {
     }
   };
 
-  const shipping = Math.round(total / 5 + 5);
+  const shipping = total > 50 ? 0 : Math.round(total * 0.05 + 5);
   const grandTotal = total + shipping;
 
   return (
@@ -210,11 +216,11 @@ const CheckoutPage = () => {
               <div className="space-y-3">
                 {(
                   [
-                    ["cod", t("cod")],
-                    ["stripe", t("stripe")],
-                    ["vnpay", t("vnpay")],
+                    ["cod", t("cod"), "💵"],
+                    ["stripe", t("stripe"), "💳"],
+                    ["vnpay", t("vnpay"), "🏦"],
                   ] as const
-                ).map(([value, label]) => (
+                ).map(([value, label, icon]) => (
                   <label
                     key={value}
                     className={`flex items-center gap-3 p-4 rounded-xl border-2 cursor-pointer transition-colors ${
@@ -231,6 +237,7 @@ const CheckoutPage = () => {
                       onChange={() => setPaymentMethod(value)}
                       className="radio radio-primary"
                     />
+                    <span className="text-xl">{icon}</span>
                     <span className="font-medium">{label}</span>
                   </label>
                 ))}
@@ -254,9 +261,12 @@ const CheckoutPage = () => {
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium truncate">{item.title}</p>
                       <p className="text-sm text-gray-500">
-                        x{item.amount} · ${item.price}
+                        x{item.amount} · ${item.price.toFixed(2)}
                       </p>
                     </div>
+                    <p className="text-sm font-bold text-blue-600">
+                      ${(item.amount * item.price).toFixed(2)}
+                    </p>
                   </div>
                 ))}
               </div>
@@ -265,15 +275,17 @@ const CheckoutPage = () => {
               <div className="space-y-2 text-sm">
                 <div className="flex justify-between">
                   <span>{t("subtotal")}</span>
-                  <span>${total}</span>
+                  <span>${total.toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between">
                   <span>{t("shipping")}</span>
-                  <span>${shipping}</span>
+                  <span className={shipping === 0 ? "text-green-600 font-semibold" : ""}>
+                    {shipping === 0 ? "Miễn phí" : `$${shipping.toFixed(2)}`}
+                  </span>
                 </div>
-                <div className="flex justify-between font-bold text-lg pt-2">
+                <div className="flex justify-between font-bold text-lg pt-2 border-t border-gray-200 dark:border-gray-700">
                   <span>{t("total")}</span>
-                  <span className="text-blue-600">${grandTotal}</span>
+                  <span className="text-blue-600">${grandTotal.toFixed(2)}</span>
                 </div>
               </div>
 

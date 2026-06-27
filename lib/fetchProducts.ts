@@ -1,24 +1,22 @@
-import { apiUrl } from "@/lib/api";
 import { getProductsFromDb } from "@/lib/getProducts";
+import { unstable_cache } from "next/cache";
 
 export async function fetchProducts(
   query = "",
   revalidate = 60
 ): Promise<Product[]> {
-  try {
-    const url = query
-      ? apiUrl(`/api/products?${query}`)
-      : apiUrl("/api/products");
-    const res = await fetch(url, { next: { revalidate } });
-    if (res.ok) {
-      const data = await res.json();
-      if (Array.isArray(data)) return data;
+  const getCachedProducts = unstable_cache(
+    async (q: string) => {
+      return getProductsFromDb(q);
+    },
+    [`products-query-${query}`],
+    {
+      revalidate: revalidate,
+      tags: ["products"],
     }
-  } catch {
-    // API server không chạy — dùng Prisma trực tiếp
-  }
+  );
 
-  return getProductsFromDb(query);
+  return getCachedProducts(query);
 }
 
 export function buildProductsQuery(opts: {

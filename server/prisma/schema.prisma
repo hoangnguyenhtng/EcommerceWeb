@@ -24,6 +24,12 @@ model Product {
   category       Category                 @relation(fields: [categoryId], references: [id], onDelete: Cascade)
   customerOrders customer_order_product[]
   Wishlist       Wishlist[]
+  costPrice      Int?                     @default(0)
+  sku            String?                  @unique
+  barcode        String?
+  weight         Float?
+  stockImportItems StockImportItem[]
+  stockLogs       StockLog[]
 }
 
 model Image {
@@ -73,9 +79,17 @@ model customer_order_product {
 }
 
 model Category {
-  id       String    @id @default(uuid())
-  name     String    @unique
-  products Product[]
+  id          String     @id @default(uuid())
+  name        String     @unique
+  slug        String     @unique
+  description String?    @db.Text
+  image       String?
+  parentId    String?
+  parent      Category?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  children    Category[] @relation("CategoryTree")
+  products    Product[]
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
 }
 
 model Wishlist {
@@ -84,4 +98,53 @@ model Wishlist {
   productId String
   user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
   userId    String
+}
+
+model Supplier {
+  id          String        @id @default(uuid())
+  name        String
+  email       String?
+  phone       String?
+  address     String?
+  contactName String?
+  notes       String?       @db.Text
+  imports     StockImport[]
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+}
+
+model StockImport {
+  id           String            @id @default(uuid())
+  code         String            @unique
+  supplierId   String?
+  supplier     Supplier?         @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+  totalCost    Int               @default(0)
+  notes        String?           @db.Text
+  status       String            @default("pending") // pending, completed, cancelled
+  importedBy   String?
+  importedAt   DateTime?
+  items        StockImportItem[]
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+}
+
+model StockImportItem {
+  id            String      @id @default(uuid())
+  stockImportId String
+  stockImport   StockImport @relation(fields: [stockImportId], references: [id], onDelete: Cascade)
+  productId     String
+  product       Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
+  quantity      Int
+  costPrice     Int         @default(0)
+}
+
+model StockLog {
+  id          String   @id @default(uuid())
+  productId   String
+  product     Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  type        String   // import, sale, adjustment, return
+  quantity    Int
+  reference   String?
+  notes       String?
+  createdAt   DateTime @default(now())
 }

@@ -15,13 +15,14 @@ const ProductItem = ({
 }) => {
   const t = useTranslations("products");
   const isLight = color === "light";
-  const isNew = product.rating >= 4;
+  const isTopRated = product.rating >= 4;
   const isLowStock = product.inStock > 0 && product.inStock <= 5;
+  const isOutOfStock = product.inStock === 0;
 
   return (
     <div className="card-product group">
       <div className="relative overflow-hidden bg-gray-50 dark:bg-gray-800 aspect-square">
-        {isNew && (
+        {isTopRated && !isOutOfStock && (
           <span className="absolute top-3 left-3 z-10 px-2.5 py-1 text-xs font-bold bg-blue-600 text-white rounded-full">
             {t("topRated")}
           </span>
@@ -31,15 +32,29 @@ const ProductItem = ({
             {t("lowStock")}
           </span>
         )}
+        {isOutOfStock && (
+          <span className="absolute top-3 right-3 z-10 px-2.5 py-1 text-xs font-bold bg-red-600 text-white rounded-full">
+            {t("outOfStock")}
+          </span>
+        )}
         <Link href={`/product/${product.slug}`}>
           <Image
             src={product.mainImage ? `/${product.mainImage}` : "/product_placeholder.jpg"}
             width={400}
             height={400}
             alt={product.title}
-            className="w-full h-full object-contain p-6 group-hover:scale-105 transition-transform duration-500"
+            className={`w-full h-full object-contain p-6 group-hover:scale-105 transition-transform duration-500 ${
+              isOutOfStock ? "opacity-60 grayscale" : ""
+            }`}
           />
         </Link>
+        {isOutOfStock && (
+          <div className="absolute inset-0 flex items-center justify-center bg-black/10 pointer-events-none">
+            <div className="bg-white/90 dark:bg-gray-900/90 text-red-600 dark:text-red-400 font-bold text-sm px-4 py-2 rounded-full border border-red-200 dark:border-red-800">
+              {t("outOfStock")}
+            </div>
+          </div>
+        )}
       </div>
       <div className="p-5">
         <ProductItemRating productRating={product.rating} />
@@ -61,10 +76,14 @@ const ProductItem = ({
         </p>
         <Link
           href={`/product/${product.slug}`}
-          className="mt-4 flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 transition-colors"
+          className={`mt-4 flex items-center justify-center gap-2 w-full py-2.5 rounded-xl text-sm font-semibold transition-colors ${
+            isOutOfStock
+              ? "bg-gray-200 dark:bg-gray-700 text-gray-500 dark:text-gray-400 cursor-not-allowed"
+              : "bg-blue-600 text-white hover:bg-blue-700"
+          }`}
         >
           <FaCartShopping className="text-sm" />
-          {t("viewProduct")}
+          {isOutOfStock ? t("outOfStock") : t("viewProduct")}
         </Link>
       </div>
     </div>

@@ -199,7 +199,7 @@ async function getAllProducts(request, response) {
     if (Object.keys(filterObj).length === 0) {
       products = await prisma.product.findMany({
         // this is formula for pagination: (page - 1) * limit(take)
-        skip: (page - 1) * 10,
+        skip: (page - 1) * 12,
         take: 12,
         include: {
           category: {
@@ -215,7 +215,7 @@ async function getAllProducts(request, response) {
       if (filterObj.category && filterObj.category.equals) {
         products = await prisma.product.findMany({
           // this is formula for pagination: (page - 1) * limit(take)
-          skip: (page - 1) * 10,
+          skip: (page - 1) * 12,
           take: 12,
           include: {
             category: {
@@ -238,7 +238,7 @@ async function getAllProducts(request, response) {
         // If no category filter, use whereClause
         products = await prisma.product.findMany({
           // this is formula for pagination: (page - 1) * limit(take)
-          skip: (page - 1) * 10,
+          skip: (page - 1) * 12,
           take: 12,
           include: {
             category: {

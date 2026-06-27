@@ -26,7 +26,7 @@ const DashboardSingleUserPage = ({ params }: DashboardUserDetailsProps) => {
     const requestOptions = {
       method: "DELETE",
     };
-    fetch(`http://localhost:3001/api/users/${id}`, requestOptions)
+    fetch(`/api/admin/users/${id}`, requestOptions)
       .then((response) => {
         if (response.status === 204) {
           toast.success("User deleted successfully");
@@ -61,7 +61,7 @@ const DashboardSingleUserPage = ({ params }: DashboardUserDetailsProps) => {
             role: userInput.role,
           }),
         };
-        fetch(`http://localhost:3001/api/users/${id}`, requestOptions)
+        fetch(`/api/admin/users/${id}`, requestOptions)
           .then((response) => {
             if (response.status === 200) {
               return response.json();
@@ -85,7 +85,7 @@ const DashboardSingleUserPage = ({ params }: DashboardUserDetailsProps) => {
 
   useEffect(() => {
     // sending API request for a single user
-    fetch(`http://localhost:3001/api/users/${id}`)
+    fetch(`/api/admin/users/${id}`)
       .then((res) => {
         return res.json();
       })

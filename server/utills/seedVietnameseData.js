@@ -8,16 +8,16 @@ const bcrypt = require("bcryptjs");
 const prisma = new PrismaClient();
 
 const categories = [
-  { id: "cat-smart-phones", name: "smart-phones" },
-  { id: "cat-tablets", name: "tablets" },
-  { id: "cat-laptops", name: "laptops" },
-  { id: "cat-watches", name: "watches" },
-  { id: "cat-earbuds", name: "earbuds" },
-  { id: "cat-headphones", name: "headphones" },
-  { id: "cat-cameras", name: "cameras" },
-  { id: "cat-mouses", name: "mouses" },
-  { id: "cat-computers", name: "computers" },
-  { id: "cat-printers", name: "printers" },
+  { id: "cat-smart-phones", name: "smart-phones", slug: "smart-phones" },
+  { id: "cat-tablets", name: "tablets", slug: "tablets" },
+  { id: "cat-laptops", name: "laptops", slug: "laptops" },
+  { id: "cat-watches", name: "watches", slug: "watches" },
+  { id: "cat-earbuds", name: "earbuds", slug: "earbuds" },
+  { id: "cat-headphones", name: "headphones", slug: "headphones" },
+  { id: "cat-cameras", name: "cameras", slug: "cameras" },
+  { id: "cat-mouses", name: "mouses", slug: "mouses" },
+  { id: "cat-computers", name: "computers", slug: "computers" },
+  { id: "cat-printers", name: "printers", slug: "printers" },
 ];
 
 const products = [

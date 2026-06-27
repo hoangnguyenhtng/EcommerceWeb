@@ -1,7 +1,7 @@
 import { ProductItem, SectionTitle } from "@/components";
 import { getTranslations } from "next-intl/server";
 import { searchProductsFromDb } from "@/lib/getProducts";
-import { apiUrl } from "@/lib/api";
+import { unstable_cache } from "next/cache";
 
 const SearchPage = async ({
   searchParams,
@@ -14,19 +14,13 @@ const SearchPage = async ({
   const tCommon = await getTranslations("common");
 
   let products: Product[] = [];
-  try {
-    const data = await fetch(apiUrl(`/api/search?query=${encodeURIComponent(search || "")}`), {
-      next: { revalidate: 60 },
-    });
-    if (data.ok) {
-      const json = await data.json();
-      if (Array.isArray(json)) products = json;
-    }
-  } catch {
-    // API không chạy
-  }
-  if (products.length === 0 && search) {
-    products = await searchProductsFromDb(search);
+  if (search) {
+    const getCachedSearch = unstable_cache(
+      async (s: string) => searchProductsFromDb(s),
+      [`search-query-${search}`],
+      { revalidate: 60, tags: ["search"] }
+    );
+    products = await getCachedSearch(search);
   }
 
   return (

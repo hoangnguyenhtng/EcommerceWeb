@@ -9,7 +9,7 @@ const DashboardUsers = () => {
 
   useEffect(() => {
     // sending API request for all users
-    fetch("http://localhost:3001/api/users")
+    fetch("/api/admin/users")
       .then((res) => {
         return res.json();
       })
@@ -54,7 +54,7 @@ const DashboardUsers = () => {
               {/* row 1 */}
               {users &&
                 users.map((user) => (
-                  <tr key={nanoid()}>
+                  <tr key={user?.id}>
                     <th>
                       <label>
                         <input type="checkbox" className="checkbox" />

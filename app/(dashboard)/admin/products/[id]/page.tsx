@@ -26,7 +26,7 @@ const DashboardProductDetails = ({ params }: DashboardProductDetailsProps) => {
     const requestOptions = {
       method: "DELETE",
     };
-    fetch(`http://localhost:3001/api/products/${id}`, requestOptions)
+    fetch(`/api/admin/products/${id}`, requestOptions)
       .then((response) => {
         if (response.status !== 204) {
           if (response.status === 400) {
@@ -64,7 +64,7 @@ const DashboardProductDetails = ({ params }: DashboardProductDetailsProps) => {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(product),
     };
-    fetch(`http://localhost:3001/api/products/${id}`, requestOptions)
+    fetch(`/api/admin/products/${id}`, requestOptions)
       .then((response) => {
         if (response.status === 200) {
           return response.json();
@@ -84,7 +84,7 @@ const DashboardProductDetails = ({ params }: DashboardProductDetailsProps) => {
     formData.append("uploadedFile", file);
 
     try {
-      const response = await fetch("http://localhost:3001/api/main-image", {
+      const response = await fetch("/api/admin/main-image", {
         method: "POST",
         body: formData,
       });
@@ -102,7 +102,7 @@ const DashboardProductDetails = ({ params }: DashboardProductDetailsProps) => {
 
   // fetching main product data including other product images
   const fetchProductData = async () => {
-    fetch(`http://localhost:3001/api/products/${id}`)
+    fetch(`/api/admin/products/${id}`)
       .then((res) => {
         return res.json();
       })
@@ -110,7 +110,7 @@ const DashboardProductDetails = ({ params }: DashboardProductDetailsProps) => {
         setProduct(data);
       });
 
-    const imagesData = await fetch(`http://localhost:3001/api/images/${id}`, {
+    const imagesData = await fetch(`/api/admin/images/${id}`, {
       cache: "no-store",
     });
     const images = await imagesData.json();
@@ -119,7 +119,7 @@ const DashboardProductDetails = ({ params }: DashboardProductDetailsProps) => {
 
   // fetching all product categories. It will be used for displaying categories in select category input
   const fetchCategories = async () => {
-    fetch(`http://localhost:3001/api/categories`)
+    fetch(`/api/admin/categories`)
       .then((res) => {
         return res.json();
       })
@@ -289,7 +289,7 @@ const DashboardProductDetails = ({ params }: DashboardProductDetailsProps) => {
             otherImages.map((image) => (
               <Image
                 src={`/${image.image}`}
-                key={nanoid()}
+                key={image.imageID}
                 alt="product image"
                 width={100}
                 height={100}

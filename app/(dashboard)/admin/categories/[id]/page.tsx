@@ -1,123 +1,280 @@
 "use client";
+
+import React, { use, useEffect, useState } from "react";
 import { DashboardSidebar } from "@/components";
 import { useRouter } from "next/navigation";
-import React, { use, useEffect, useState } from "react";
 import toast from "react-hot-toast";
+import { FaArrowLeft, FaSave, FaTrash } from "react-icons/fa";
+import Link from "next/link";
 import { formatCategoryName } from "../../../../../utils/categoryFormating";
-import { convertCategoryNameToURLFriendly } from "../../../../../utils/categoryFormating";
 
-interface DashboardSingleCategoryProps {
-  params: Promise<{ id: number }>;
+interface EditCategoryProps {
+  params: Promise<{ id: string }>;
 }
 
-const DashboardSingleCategory = ({ params }: DashboardSingleCategoryProps) => {
-  const { id } = use(params);
-  const [categoryInput, setCategoryInput] = useState<{ name: string }>({
-    name: "",
-  });
-  const router = useRouter();
+interface Category {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  image: string | null;
+  parentId: string | null;
+}
 
-  const deleteCategory = async () => {
-    const requestOptions = {
-      method: "DELETE",
-    };
-    // sending API request for deleting a category
-    fetch(`http://localhost:3001/api/categories/${id}`, requestOptions)
-      .then((response) => {
-        if (response.status === 204) {
-          toast.success("Category deleted successfully");
-          router.push("/admin/categories");
-        } else {
-          throw Error("There was an error deleting a category");
+const DashboardSingleCategory = ({ params }: EditCategoryProps) => {
+  const { id } = use(params);
+  const router = useRouter();
+  
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [name, setName] = useState("");
+  const [slug, setSlug] = useState("");
+  const [parentId, setParentId] = useState("");
+  const [description, setDescription] = useState("");
+  const [image, setImage] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        // Load all categories for parent selection
+        const catsRes = await fetch("/api/admin/categories");
+        if (catsRes.ok) {
+          const list = await catsRes.json();
+          // Filter out current category to avoid picking itself as parent
+          setCategories(list.filter((c: any) => c.id !== id));
         }
-      })
-      .catch((error) => {
-        toast.error("There was an error deleting category");
-      });
+
+        // Load current category details
+        const catRes = await fetch(`/api/admin/categories/${id}`);
+        if (catRes.ok) {
+          const data = await catRes.json();
+          setName(data.name || "");
+          setSlug(data.slug || "");
+          setParentId(data.parentId || "");
+          setDescription(data.description || "");
+          setImage(data.image || "");
+        } else {
+          toast.error("Không tìm thấy danh mục");
+          router.push("/admin/categories");
+        }
+      } catch (e) {
+        toast.error("Có lỗi xảy ra khi tải thông tin");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchData();
+  }, [id, router]);
+
+  // Simple slugify for auto generation
+  const slugify = (text: string) => {
+    return text
+      .toString()
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/đ/g, "d")
+      .replace(/Đ/g, "d")
+      .replace(/[^a-z0-9 -]/g, "")
+      .replace(/\s+/g, "-")
+      .replace(/-+/g, "-")
+      .trim();
   };
 
-  const updateCategory = async () => {
-    if (categoryInput.name.length > 0) {
-      const requestOptions = {
+  const handleNameChange = (val: string) => {
+    setName(val);
+    setSlug(slugify(val));
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim()) {
+      toast.error("Vui lòng nhập tên danh mục");
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const res = await fetch(`/api/admin/categories/${id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          name: convertCategoryNameToURLFriendly(categoryInput.name),
+          name: name.trim().toLowerCase().replace(/\s+/g, "-"),
+          slug: slug.trim() || slugify(name),
+          parentId: parentId || null,
+          description: description || null,
+          image: image || null,
         }),
-      };
-      // sending API request for updating a category
-      fetch(`http://localhost:3001/api/categories/${id}`, requestOptions)
-        .then((response) => {
-          if (response.status === 200) {
-            return response.json();
-          } else {
-            throw Error("Error updating a category");
-          }
-        })
-        .then((data) => toast.success("Category successfully updated"))
-        .catch((error) => {
-          toast.error("There was an error while updating a category");
-        });
-    } else {
-      toast.error("For updating a category you must enter all values");
-      return;
+      });
+
+      if (res.ok) {
+        toast.success("Cập nhật danh mục thành công");
+        router.push("/admin/categories");
+      } else {
+        const err = await res.json();
+        toast.error(err.error || "Có lỗi xảy ra khi cập nhật danh mục");
+      }
+    } catch (e) {
+      toast.error("Lỗi kết nối");
+    } finally {
+      setSubmitting(false);
     }
   };
 
-  useEffect(() => {
-    // sending API request for getting single categroy
-    fetch(`http://localhost:3001/api/categories/${id}`)
-      .then((res) => {
-        return res.json();
-      })
-      .then((data) => {
-        setCategoryInput({
-          name: data?.name,
-        });
+  const handleDelete = async () => {
+    if (!confirm(`Bạn có chắc chắn muốn xóa danh mục "${formatCategoryName(name)}"?`)) return;
+    
+    try {
+      const res = await fetch(`/api/admin/categories/${id}`, {
+        method: "DELETE",
       });
-  }, [id]);
+
+      if (res.ok) {
+        toast.success("Xóa danh mục thành công");
+        router.push("/admin/categories");
+      } else {
+        const err = await res.json();
+        toast.error(err.error || "Không thể xóa danh mục này");
+      }
+    } catch (e) {
+      toast.error("Lỗi kết nối");
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="bg-gray-50 flex justify-start max-w-screen-2xl mx-auto max-xl:flex-col min-h-screen">
+        <DashboardSidebar />
+        <div className="flex-1 flex justify-center items-center">
+          <span className="loading loading-spinner loading-lg text-blue-500"></span>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="bg-white flex justify-start max-w-screen-2xl mx-auto xl:h-full max-xl:flex-col max-xl:gap-y-5">
+    <div className="bg-gray-50 flex justify-start max-w-screen-2xl mx-auto max-xl:flex-col min-h-screen">
       <DashboardSidebar />
-      <div className="flex flex-col gap-y-7 xl:pl-5 max-xl:px-5 w-full">
-        <h1 className="text-3xl font-semibold">Category details</h1>
-        <div>
-          <label className="form-control w-full max-w-xs">
-            <div className="label">
-              <span className="label-text">Category name:</span>
+      <div className="flex-1 flex flex-col p-6 gap-y-6 max-xl:px-4">
+        {/* Navigation & Header */}
+        <div className="flex justify-between items-center w-full max-w-2xl">
+          <div className="flex items-center gap-x-4">
+            <Link href="/admin/categories">
+              <button className="btn btn-circle btn-outline btn-sm">
+                <FaArrowLeft />
+              </button>
+            </Link>
+            <div>
+              <h1 className="text-3xl font-bold text-gray-800">Chi tiết danh mục</h1>
+              <p className="text-sm text-gray-500 mt-1">Chỉnh sửa thông tin phân loại sản phẩm</p>
             </div>
-            <input
-              type="text"
-              className="input input-bordered w-full max-w-xs"
-              value={formatCategoryName(categoryInput.name)}
-              onChange={(e) =>
-                setCategoryInput({ ...categoryInput, name: e.target.value })
-              }
-            />
-          </label>
+          </div>
+          <button
+            onClick={handleDelete}
+            className="btn btn-error btn-outline btn-sm flex items-center gap-x-1"
+          >
+            <FaTrash /> Xóa danh mục
+          </button>
         </div>
 
-        <div className="flex gap-x-2 max-sm:flex-col">
-          <button
-            type="button"
-            className="uppercase bg-blue-500 px-10 py-5 text-lg border border-black border-gray-300 font-bold text-white shadow-sm hover:bg-blue-600 hover:text-white focus:outline-none focus:ring-2"
-            onClick={updateCategory}
-          >
-            Update category
-          </button>
-          <button
-            type="button"
-            className="uppercase bg-red-600 px-10 py-5 text-lg border border-black border-gray-300 font-bold text-white shadow-sm hover:bg-red-700 hover:text-white focus:outline-none focus:ring-2"
-            onClick={deleteCategory}
-          >
-            Delete category
-          </button>
+        {/* Form Card */}
+        <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-8 max-w-2xl w-full">
+          <form onSubmit={handleSubmit} className="flex flex-col gap-y-6">
+            <div className="form-control w-full">
+              <label className="label">
+                <span className="label-text font-semibold text-gray-700">Tên danh mục *</span>
+              </label>
+              <input
+                type="text"
+                placeholder="Ví dụ: Điện thoại di động"
+                className="input input-bordered w-full"
+                value={name}
+                onChange={(e) => handleNameChange(e.target.value)}
+                required
+              />
+            </div>
+
+            <div className="form-control w-full">
+              <label className="label">
+                <span className="label-text font-semibold text-gray-700">Đường dẫn thân thiện (Slug) *</span>
+              </label>
+              <input
+                type="text"
+                placeholder="dien-thoai-di-dong"
+                className="input input-bordered w-full font-mono text-sm"
+                value={slug}
+                onChange={(e) => setSlug(slugify(e.target.value))}
+                required
+              />
+            </div>
+
+            <div className="form-control w-full">
+              <label className="label">
+                <span className="label-text font-semibold text-gray-700">Danh mục cha</span>
+              </label>
+              <select
+                className="select select-bordered w-full text-sm"
+                value={parentId}
+                onChange={(e) => setParentId(e.target.value)}
+              >
+                <option value="">-- Không có (Danh mục cấp cao nhất) --</option>
+                {categories.map((cat) => (
+                  <option key={cat.id} value={cat.id}>
+                    {formatCategoryName(cat.name)}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="form-control w-full">
+              <label className="label">
+                <span className="label-text font-semibold text-gray-700">Đường dẫn hình ảnh đại diện</span>
+              </label>
+              <input
+                type="text"
+                placeholder="Ví dụ: category-banner.webp"
+                className="input input-bordered w-full"
+                value={image}
+                onChange={(e) => setImage(e.target.value)}
+              />
+            </div>
+
+            <div className="form-control w-full">
+              <label className="label">
+                <span className="label-text font-semibold text-gray-700">Mô tả ngắn danh mục</span>
+              </label>
+              <textarea
+                placeholder="Nhập mô tả danh mục..."
+                className="textarea textarea-bordered h-28 text-sm"
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+              ></textarea>
+            </div>
+
+            {/* Buttons */}
+            <div className="flex justify-end gap-x-3 border-t pt-6 mt-4">
+              <Link href="/admin/categories">
+                <button type="button" className="btn btn-ghost">
+                  Quay lại
+                </button>
+              </Link>
+              <button
+                type="submit"
+                disabled={submitting}
+                className="btn btn-primary text-white flex items-center gap-x-2"
+              >
+                {submitting ? (
+                  <span className="loading loading-spinner loading-xs"></span>
+                ) : (
+                  <FaSave />
+                )}
+                Cập nhật
+              </button>
+            </div>
+          </form>
         </div>
-        <p className="text-xl text-error max-sm:text-lg">
-          Note: if you delete this category, you will delete all products
-          associated with the category.
-        </p>
       </div>
     </div>
   );

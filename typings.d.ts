@@ -8,8 +8,12 @@ interface Product {
   mainImage: string;
   manufacturer: string;
   categoryId: string;
-  category: {name: string}?;
+  category: {name: string} | null;
   inStock: number;
+  costPrice?: number | null;
+  sku?: string | null;
+  barcode?: string | null;
+  weight?: number | null;
 }
 
 interface SingleProductPageProps {
@@ -79,4 +83,55 @@ interface WishListItem {
   userId: string;
   productId: string;
   product: Product;
+}
+
+interface Supplier {
+  id: string;
+  name: string;
+  email?: string;
+  phone?: string;
+  address?: string;
+  contactName?: string;
+  notes?: string;
+}
+
+interface StockImport {
+  id: string;
+  code: string;
+  supplierId?: string;
+  supplier?: Supplier;
+  totalCost: number;
+  notes?: string;
+  status: "pending" | "completed" | "cancelled";
+  importedBy?: string;
+  importedAt?: string;
+  items: StockImportItem[];
+  createdAt: string;
+}
+
+interface StockImportItem {
+  id: string;
+  productId: string;
+  product?: Product;
+  quantity: number;
+  costPrice: number;
+}
+
+interface StockLog {
+  id: string;
+  productId: string;
+  product?: Product;
+  type: "import" | "sale" | "adjustment" | "return";
+  quantity: number;
+  reference?: string;
+  notes?: string;
+  createdAt: string;
+}
+
+interface DashboardStats {
+  totalOrders: number;
+  totalRevenue: number;
+  totalProducts: number;
+  totalUsers: number;
+  lowStockCount: number;
 }
